@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check": "node --env-file=.env.local scripts/check-setup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
@@ -23,5 +24,8 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
