@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "@/lib/supabase";
+import { notify } from "@/lib/notify";
 import { formatDate, formatTime } from "@/lib/site";
 import type { Message, Role } from "@/lib/types";
 
@@ -63,6 +64,7 @@ export function Chat({ patientId, doctorId, me, otherName }: { patientId: string
       .single<Message>();
     setSending(false);
     if (error) return setError("The message could not be sent. " + error.message);
+    if (data) notify("message", data.id);
     setDraft("");
     setMessages((prev) => (prev && data && !prev.some((p) => p.id === data.id) ? [...prev, data] : prev));
   }

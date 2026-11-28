@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
 import { formatDate } from "@/lib/site";
+import { notify } from "@/lib/notify";
+import { lastVisit, nextVisit } from "@/lib/visits";
 import type { Appointment, Doctor } from "@/lib/types";
 import { Gate, STATUS_LABEL, Tabs } from "@/components/Gate";
 import { VitalsPanel } from "@/components/VitalsPanel";
@@ -47,6 +49,7 @@ function PatientHome() {
     if (!confirm("Cancel this appointment?")) return;
     const { error } = await db().from("appointments").update({ status: "cancelled" }).eq("id", a.id);
     if (error) alert(error.message);
+    else notify("cancel", a.id);
     reload();
   }
 
@@ -71,17 +74,27 @@ function PatientHome() {
             </div>
           ) : (
             <ul>
-              {doctors.map((d) => (
+              {doctors.map((d) => {
+                const mine = appts.filter((a) => a.doctor_id === d.id);
+                const last = lastVisit(mine);
+                const next = nextVisit(mine);
+                return (
                 <li key={d.id} className="flex flex-wrap items-center gap-3 border-b border-rule py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-serif text-xl">{d.name}</p>
                     <p className="text-sm text-ink-2">{[d.specialization, d.clinic_name].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-0.5 text-sm text-ink-3">
+                      Last visit: {last ? formatDate(last.preferred_date) : "none yet"}
+                      {" · "}
+                      Next: {next ? <span className="text-accent">{formatDate(next.preferred_date)}</span> : "not set"}
+                    </p>
                   </div>
                   <Link href={`/patient/doctors/${d.id}`} className="btn btn-primary btn-sm">
                     Messages and story
                   </Link>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -94,6 +107,7 @@ function PatientHome() {
               <li key={a.id} className="border-b border-rule py-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="flex-1 font-medium">{a.doctor?.name ?? "Doctor"}</p>
+                  {a.kind === "checkup" && <span className="tag">Check-up set by your doctor</span>}
                   <span className={`tag ${a.status === "confirmed" ? "tag-accent" : ""}`}>{STATUS_LABEL[a.status]}</span>
                 </div>
                 <p className="text-sm text-ink-2">
@@ -163,6 +177,7 @@ function Details() {
         blood_group: text("blood_group"),
         condition: text("condition"),
         emergency_contact: text("emergency_contact"),
+        email_reminders: f.get("email_reminders") === "on",
       })
       .eq("id", profile!.id);
     setBusy(false);
@@ -224,6 +239,13 @@ function Details() {
         </label>
         <input id="condition" name="condition" className="input" defaultValue={profile.condition ?? ""} maxLength={200} placeholder="e.g. Type 2 diabetes since 2019, high blood pressure" />
       </div>
+      <label className="flex items-start gap-3 text-[0.9375rem] sm:col-span-2">
+        <input type="checkbox" name="email_reminders" defaultChecked={profile.email_reminders ?? true} className="mt-1" />
+        <span>
+          Email me reminders: appointment confirmations, my next check-up, a reminder the day before, and new messages.
+          <span className="block text-sm text-ink-3">Emails go to the address you sign in with. They never include medical details.</span>
+        </span>
+      </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className="btn btn-primary" disabled={busy}>
           {busy ? "Saving…" : "Save details"}

@@ -1,12 +1,17 @@
 // Checks that the keys in .env.local work and that the whole patient-doctor flow runs on the real database.
-// Run with:  npm run check          (quick: connection, tables, storage, Gemini key)
-//            npm run check -- --full (also creates a test patient and doctor and walks through everything)
+// Run with:  npm run check                    (quick: connection, tables, Gemini key, email set-up)
+//            npm run check -- --send-test-email (also emails a test message to your own SMTP_USER address)
+//            npm run check -- --full          (also creates a test patient and doctor and walks through everything)
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const gemini = process.env.GEMINI_API_KEY;
 const full = process.argv.includes("--full");
+const sendTest = process.argv.includes("--send-test-email");
+const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const smtpUser = process.env.SMTP_USER;
+const smtpPass = process.env.SMTP_PASS;
 
 let failed = 0;
 const ok = (m) => console.log("  OK    " + m);
@@ -14,6 +19,7 @@ const bad = (m, hint) => {
   failed++;
   console.log("  FAIL  " + m + (hint ? "\n        -> " + hint : ""));
 };
+const warn = (m, hint) => console.log("  WAIT  " + m + (hint ? "\n        -> " + hint : ""));
 const step = async (name, fn, hint) => {
   try {
     const r = await fn();
@@ -80,6 +86,26 @@ if (gemini) {
   );
 }
 
+console.log("\nEmail reminders (optional: the site works without them)");
+if (!service) warn("SUPABASE_SERVICE_ROLE_KEY is not set, so no emails are sent", "Supabase → Project Settings → API Keys → the secret (service_role) key. Server only: never share it.");
+else
+  await step(
+    "the server key works and the email log table exists",
+    async () => must(await createClient(url, service, { auth: { persistSession: false } }).from("email_log").select("id").limit(1)),
+    "Check the key, and re-run supabase/schema.sql (it adds the email_log table).",
+  );
+if (!smtpUser || !smtpPass) warn("SMTP_USER / SMTP_PASS are not set, so no emails are sent", "Use a Gmail address and a Gmail app password.");
+else {
+  const nodemailer = (await import("nodemailer")).default;
+  const port = Number(process.env.SMTP_PORT || 465);
+  const mailer = nodemailer.createTransport({ host: process.env.SMTP_HOST || "smtp.gmail.com", port, secure: port === 465, auth: { user: smtpUser, pass: smtpPass } });
+  await step("the email account accepts the login", async () => mailer.verify(), "For Gmail, SMTP_PASS must be an app password (16 letters), not your normal password.");
+  if (sendTest)
+    await step(`a test email was sent to ${smtpUser}`, async () =>
+      mailer.sendMail({ from: process.env.EMAIL_FROM || `Nabz <${smtpUser}>`, to: smtpUser, subject: "Nabz test email", text: "If you can read this, email reminders are working." }),
+    );
+}
+
 if (full) {
   console.log("\nFull walk-through with a test patient and a test doctor");
   const stamp = Date.now();
@@ -102,6 +128,9 @@ if (full) {
     console.log("\nStopped: sign-up did not work, so the rest cannot run.\n");
     process.exit(1);
   }
+  // The test addresses are not real, so switch their emails off.
+  await P.from("profiles").update({ email_reminders: false }).eq("id", pid);
+  await D.from("profiles").update({ email_reminders: false }).eq("id", duid);
 
   await step("patient profile was created automatically", async () => {
     if (!must(await P.from("profiles").select("role").eq("id", pid).maybeSingle())) throw new Error("no profile row");
@@ -125,7 +154,23 @@ if (full) {
     const rows = must(await D.from("appointments").select("*, patient:profiles(full_name)").eq("doctor_id", did));
     if (!rows[0]?.patient?.full_name) throw new Error("patient name not visible");
   });
+  await step("a patient cannot confirm their own request", async () => {
+    const { error } = await P.from("appointments").insert({ patient_id: pid, doctor_id: did, preferred_date: new Date().toISOString().slice(0, 10), status: "confirmed" });
+    if (!error) throw new Error("a self-confirmed appointment was allowed");
+  });
   await step("doctor confirms", async () => must(await D.from("appointments").update({ status: "confirmed", confirmed_time: "10 am" }).eq("id", appt.id).select().single()));
+  const checkup = await step("doctor sets the next check-up", async () =>
+    must(
+      await D.from("appointments")
+        .insert({ patient_id: pid, doctor_id: did, kind: "checkup", status: "confirmed", preferred_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), confirmed_time: "11 am", reason: "Follow-up check-up" })
+        .select()
+        .single(),
+    ),
+  );
+  await step("patient sees the check-up", async () => {
+    const rows = must(await P.from("appointments").select("kind").eq("patient_id", pid).eq("kind", "checkup"));
+    if (rows.length !== 1) throw new Error("check-up not visible to the patient");
+  });
   await step("patient sends a message", async () => must(await P.from("messages").insert({ patient_id: pid, doctor_id: did, sender: "patient", body: "My sugar was high this week." }).select().single()));
   await step("doctor replies", async () => must(await D.from("messages").insert({ patient_id: pid, doctor_id: did, sender: "doctor", body: "Keep logging it daily and we will review." }).select().single()));
   await step("patient adds readings", async () =>
@@ -172,6 +217,21 @@ if (full) {
     },
     "Start the site first with: npm run dev",
   );
+
+  if (checkup)
+    await step(`the email route answers (needs the site running at ${site})`, async () => {
+      const token = (await D.auth.getSession()).data.session.access_token;
+      const res = await fetch(`${site}/api/notify`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ event: "checkup", id: checkup.id }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? json.reason ?? `HTTP ${res.status}`);
+      console.log(`        ${json.sent ? "sent" : "not sent: " + json.reason} (test accounts have emails switched off)`);
+    });
+  await step(`the daily reminder job runs (needs the site running at ${site})`, async () => {
+    const res = await fetch(`${site}/api/daily`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+    console.log(`        ${json.reminders === "not set up" ? "reminders not set up yet" : `${json.patientReminders} patient reminders, ${json.doctorEmails} doctor emails sent`}`);
+  });
 
   // Tidy up what can be removed from here. The three test accounts themselves must be deleted in the dashboard.
   await P.storage.from("reports").remove([path]);

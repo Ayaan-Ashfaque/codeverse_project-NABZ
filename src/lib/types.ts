@@ -10,6 +10,7 @@ export type Profile = {
   blood_group: string | null;
   condition: string | null;
   emergency_contact: string | null;
+  email_reminders: boolean;
 };
 
 export type Doctor = {
@@ -52,6 +53,7 @@ export type Appointment = {
   status: AppointmentStatus;
   confirmed_time: string | null;
   doctor_note: string | null;
+  kind: "request" | "checkup";
   created_at: string;
 };
 

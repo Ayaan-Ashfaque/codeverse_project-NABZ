@@ -1,16 +1,26 @@
 @import "tailwindcss";
 
+/* Design spec (Nov 2026): background #F4F4F0 with an ultra-faint grid, text #111513, brand #17463C,
+   white cards, thin grey borders, 6–8px corners, minimal shadows.
+   --accent is the brand green for text, buttons and links. --jade is a brighter jade used only for
+   small decoration (dots, the pulse line). --band is the brand-green closing banner. */
 :root {
-  --paper: #f5f2ea;
-  --surface: #fffdf8;
-  --sunken: #ece8dd;
-  --ink: #1d1c19;
-  --ink-2: #57544b;
-  --ink-3: #858175;
-  --rule: #d8d3c5;
-  --accent: #0f5c4d;
+  --paper: #f4f4f0;
+  --surface: #ffffff;
+  --sunken: #ebebe6;
+  --ink: #111513;
+  --ink-2: #4b524e;
+  --ink-3: #666c68;
+  --rule: #deded8;
+  --grid: rgba(17, 21, 19, 0.035);
+  --accent: #17463c;
   --accent-ink: #ffffff;
-  --accent-soft: #e2ece7;
+  --accent-soft: #e4ece8;
+  --jade: #1f9a6e;
+  --on-jade: #04140e;
+  --band: #17463c;
+  --on-band: #f4f4f0;
+  --shadow: 0 1px 2px rgba(17, 21, 19, 0.05);
   --warn: #9a3412;
   --warn-soft: #f7e6dc;
   --series-1: #2a78d6;
@@ -19,16 +29,22 @@
 }
 
 :root[data-theme="dark"] {
-  --paper: #131311;
-  --surface: #1c1c19;
-  --sunken: #25251f;
-  --ink: #ece9e0;
-  --ink-2: #b4b0a4;
-  --ink-3: #7f7b70;
-  --rule: #35342e;
-  --accent: #74c2ac;
-  --accent-ink: #0c1f1a;
-  --accent-soft: #1f2d28;
+  --paper: #0f1211;
+  --surface: #161a18;
+  --sunken: #1d2220;
+  --ink: #eef0ec;
+  --ink-2: #a9b0ab;
+  --ink-3: #7f8782;
+  --rule: #2a302d;
+  --grid: rgba(255, 255, 255, 0.03);
+  --accent: #7cc4aa;
+  --accent-ink: #0c1f19;
+  --accent-soft: #15261f;
+  --jade: #3ccf98;
+  --on-jade: #04140e;
+  --band: #17463c;
+  --on-band: #f4f4f0;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   --warn: #f0a57f;
   --warn-soft: #33221a;
   --series-1: #3987e5;
@@ -47,6 +63,10 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-jade: var(--jade);
+  --color-on-jade: var(--on-jade);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
@@ -55,7 +75,10 @@
 }
 
 body {
-  background: var(--paper);
+  background-color: var(--paper);
+  /* ultra-faint grid */
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -67,8 +90,14 @@ h2,
 h3 {
   font-family: var(--font-serif);
   font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
 }
 
 ::selection {
@@ -102,7 +131,7 @@ h3 {
     min-height: 2.5rem;
     padding: 0.5rem 1rem;
     border: 1px solid var(--ink);
-    border-radius: 2px;
+    border-radius: 6px;
     background: transparent;
     color: var(--ink);
     font-size: 0.9375rem;
@@ -145,7 +174,7 @@ h3 {
     min-height: 2.5rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: 6px;
     background: var(--surface);
     color: var(--ink);
     font-size: 0.9375rem;
@@ -168,7 +197,8 @@ h3 {
 
   .panel {
     border: 1px solid var(--rule);
-    border-radius: 3px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
     background: var(--surface);
   }
 
@@ -184,7 +214,7 @@ h3 {
     display: inline-block;
     padding: 0.1rem 0.45rem;
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: 4px;
     color: var(--ink-2);
     font-size: 0.75rem;
     line-height: 1.4;
@@ -217,4 +247,142 @@ h3 {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  /* Two-way switch, e.g. "I'm a patient / I'm a doctor". */
+  .switch {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .switch button {
+    min-height: 2.25rem;
+    padding: 0.35rem 1rem;
+    border-radius: 6px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .switch button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+  .chip:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+/* Sections fade up as they scroll into view. Only elements below the fold are ever hidden,
+   and nothing moves for people who ask for reduced motion. */
+[data-reveal] {
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+/* The pulse line under the main heading draws itself once, then the end dot beats. */
+.pulse-line {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: draw-line 1.8s ease-out 0.2s forwards;
+}
+.pulse-dot {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: beat 1.4s ease-in-out 2s infinite;
+}
+.flash {
+  animation: flash 1.2s ease-out;
+}
+.float-card {
+  animation: bob 6s ease-in-out infinite;
+}
+.float-card-late {
+  animation-delay: -3s;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes beat {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  15% {
+    transform: scale(1.6);
+    opacity: 0.7;
+  }
+  30% {
+    transform: scale(1);
+  }
+}
+@keyframes flash {
+  from {
+    background-color: var(--accent-soft);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+  .pulse-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .pulse-dot,
+  .flash,
+  .float-card {
+    animation: none;
+  }
+}
+
+/* The 3D models are decoration: no loading bar, no poster. */
+model-viewer {
+  --poster-color: transparent;
+}
+model-viewer::part(default-progress-bar) {
+  display: none;
 }

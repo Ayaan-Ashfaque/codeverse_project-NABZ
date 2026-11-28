@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { db } from "@/lib/supabase";
+import { notify } from "@/lib/notify";
 import { must, useLoad } from "@/lib/useLoad";
 import { formatDate, today } from "@/lib/site";
 import type { MedLog, Medication } from "@/lib/types";
@@ -49,7 +50,7 @@ export function MedsPanel({ patientId, viewer, doctorId }: { patientId: string; 
     const text = (n: string) => String(f.get(n) || "").trim() || null;
     setBusy(true);
     setFormError(null);
-    const { error } = await db()
+    const { data: added, error } = await db()
       .from("medications")
       .insert({
         patient_id: patientId,
@@ -59,9 +60,12 @@ export function MedsPanel({ patientId, viewer, doctorId }: { patientId: string; 
         times_per_day: Number(f.get("times_per_day")),
         instructions: text("instructions"),
         end_date: text("end_date"),
-      });
+      })
+      .select("id")
+      .single<{ id: number }>();
     setBusy(false);
     if (error) return setFormError(error.message);
+    if (viewer === "doctor") notify("prescription", added.id);
     setAdding(false);
     reload();
   }

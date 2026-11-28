@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
 import { SITE, SPECIALIZATIONS, STATES, formatDate } from "@/lib/site";
+import { notify } from "@/lib/notify";
+import { lastVisit, nextVisit } from "@/lib/visits";
 import type { Appointment, Doctor, Profile } from "@/lib/types";
 import { Gate, Tabs } from "@/components/Gate";
 
@@ -41,7 +43,12 @@ function Practice({ doctor }: { doctor: Doctor }) {
   const upcoming = appts.filter((a) => a.status === "confirmed");
   const patients = [
     ...new Map(appts.filter((a) => (a.status === "confirmed" || a.status === "completed") && a.patient).map((a) => [a.patient!.id, a.patient!])).values(),
-  ].sort((a, b) => a.full_name.localeCompare(b.full_name));
+  ]
+    .map((p) => {
+      const mine = appts.filter((a) => a.patient_id === p.id);
+      return { ...p, last: lastVisit(mine), next: nextVisit(mine) };
+    })
+    .sort((a, b) => a.full_name.localeCompare(b.full_name));
 
   return (
     <div className="wrap py-10">
@@ -89,7 +96,10 @@ function Practice({ doctor }: { doctor: Doctor }) {
                       {upcoming.map((a) => (
                         <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule py-3">
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium">{a.patient?.full_name || "Patient"}</p>
+                            <p className="flex items-center gap-2 font-medium">
+                              {a.patient?.full_name || "Patient"}
+                              {a.kind === "checkup" && <span className="tag tag-accent">Check-up</span>}
+                            </p>
                             <p className="text-sm text-ink-2">
                               {formatDate(a.preferred_date)}, {a.confirmed_time || a.preferred_slot.toLowerCase()} · {a.reason}
                             </p>
@@ -121,10 +131,20 @@ function Practice({ doctor }: { doctor: Doctor }) {
                     <ul className="border-t border-rule">
                       {patients.map((p) => (
                         <li key={p.id} className="border-b border-rule">
-                          <Link href={`/doctor/patients/${p.id}`} className="grid gap-x-6 py-3 hover:bg-accent-soft sm:grid-cols-[1fr_1.5fr_auto] sm:px-2">
-                            <span className="font-serif text-xl">{p.full_name || "Unnamed patient"}</span>
+                          <Link href={`/doctor/patients/${p.id}`} className="grid gap-x-6 gap-y-1 py-3 hover:bg-accent-soft sm:grid-cols-[1.2fr_1.3fr_1fr_1fr] sm:px-2">
+                            <span>
+                              <span className="block font-serif text-xl">{p.full_name || "Unnamed patient"}</span>
+                              <span className="figures text-sm text-ink-3">{p.phone}</span>
+                            </span>
                             <span className="text-sm text-ink-2 sm:self-center">{p.condition || "No condition stated"}</span>
-                            <span className="figures text-sm text-ink-2 sm:self-center">{p.phone}</span>
+                            <span className="text-sm sm:self-center">
+                              <span className="block text-xs text-ink-3">Last visit</span>
+                              {p.last ? formatDate(p.last.preferred_date) : "None yet"}
+                            </span>
+                            <span className="text-sm sm:self-center">
+                              <span className="block text-xs text-ink-3">Next check-up</span>
+                              {p.next ? formatDate(p.next.preferred_date) : <span className="text-ink-3">Not set</span>}
+                            </span>
                           </Link>
                         </li>
                       ))}
@@ -154,8 +174,9 @@ function RequestRow({ a, reload }: { a: Row; reload: () => void }) {
       .update({ status, confirmed_time: status === "confirmed" ? time.trim() || null : null, doctor_note: note.trim() || null })
       .eq("id", a.id);
     setBusy(false);
-    if (error) setError(error.message);
-    else reload();
+    if (error) return setError(error.message);
+    notify("decision", a.id);
+    reload();
   }
 
   return (
@@ -208,7 +229,7 @@ function RequestRow({ a, reload }: { a: Row; reload: () => void }) {
 }
 
 function ListingForm({ doctor }: { doctor: Doctor }) {
-  const { refresh } = useAuth();
+  const { refresh, profile } = useAuth();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -240,7 +261,6 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
         phone: text("phone"),
         email: text("email"),
         website: text("website"),
-        fee: num("fee"),
         timings: text("timings"),
         days: text("days"),
         experience_years: num("experience_years"),
@@ -249,6 +269,8 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
         accepts_bookings: f.get("accepts_bookings") === "on",
       })
       .eq("id", doctor.id);
+    const emails = f.get("email_reminders") === "on";
+    if (!error && profile && profile.email_reminders !== emails) await db().from("profiles").update({ email_reminders: emails }).eq("id", profile.id);
     setBusy(false);
     setNote(error ? error.message : "Saved. Your public listing is updated.");
     if (!error) refresh();
@@ -294,7 +316,6 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
       {F({ name: "specialities", label: "Also treats (separate with commas)", placeholder: "e.g. Thyroid, Hypertension", maxLength: 400 })}
       {F({ name: "registration_no", label: "Medical council registration no.", maxLength: 60 })}
       {F({ name: "experience_years", label: "Years of experience", type: "number", min: 0, max: 80 })}
-      {F({ name: "fee", label: "Consultation fee (₹)", type: "number", min: 0, max: 100000 })}
       {F({ name: "phone", label: "Clinic phone", type: "tel", maxLength: 16 })}
       {F({ name: "days", label: "Days", placeholder: "e.g. Mon to Sat", maxLength: 80 })}
       {F({ name: "timings", label: "Timings", placeholder: "e.g. 10 am to 1 pm, 6 pm to 8 pm", maxLength: 120 })}
@@ -323,6 +344,13 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
         </label>
         <textarea id="about" name="about" rows={4} className="input" defaultValue={doctor.about ?? ""} maxLength={2000} placeholder="A few plain sentences patients will read on your listing." />
       </div>
+      <label className="flex items-start gap-3 text-[0.9375rem] sm:col-span-2">
+        <input type="checkbox" name="email_reminders" defaultChecked={profile?.email_reminders ?? true} className="mt-1" />
+        <span>
+          Email me about new appointment requests and messages, and send me tomorrow&rsquo;s list each morning.
+          <span className="block text-sm text-ink-3">Emails go to the address you sign in with. They never include medical details.</span>
+        </span>
+      </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <button className="btn btn-primary" disabled={busy}>
           {busy ? "Saving…" : "Save listing"}

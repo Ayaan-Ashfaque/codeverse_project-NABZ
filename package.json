@@ -10,8 +10,10 @@
     "check": "node --env-file=.env.local scripts/check-setup.mjs"
   },
   "dependencies": {
+    "@google/model-viewer": "4.4.0",
     "@supabase/supabase-js": "^2.119.0",
     "next": "16.4.6",
+    "nodemailer": "10.5.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

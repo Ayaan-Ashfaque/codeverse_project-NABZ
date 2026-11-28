@@ -106,7 +106,7 @@ export default function DirectoryPage() {
             <ul className="mt-2">
               {shown.map((d) => (
                 <li key={d.id} className="border-b border-rule">
-                  <Link href={`/doctors/${d.id}`} className="grid gap-x-6 gap-y-1 py-4 hover:bg-accent-soft sm:grid-cols-[2fr_1.2fr_auto] sm:px-2">
+                  <Link href={`/doctors/${d.id}`} className="grid gap-x-6 gap-y-1 py-4 hover:bg-accent-soft sm:grid-cols-[2fr_1.2fr] sm:px-2">
                     <div>
                       <h2 className="text-xl">{d.name}</h2>
                       <p className="text-sm text-ink-2">
@@ -123,7 +123,6 @@ export default function DirectoryPage() {
                       <p>{[d.clinic_name, d.area, d.state].filter(Boolean).join(", ") || "Location not given"}</p>
                       <p>{[d.days, d.timings].filter(Boolean).join(", ") || "Timings not given"}</p>
                     </div>
-                    <p className="figures text-sm sm:text-right">{d.fee != null ? `₹${d.fee}` : "Fee not given"}</p>
                   </Link>
                 </li>
               ))}

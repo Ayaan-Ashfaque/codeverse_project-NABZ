@@ -131,7 +131,7 @@ export default function LoginPage() {
     <div className="wrap max-w-2xl py-12">
       <h1 className="text-4xl">{joining ? "Create your account" : "Sign in"}</h1>
 
-      <div role="tablist" aria-label="Account type" className="mt-6 grid grid-cols-2 border border-ink">
+      <div role="tablist" aria-label="Account type" className="mt-6 grid grid-cols-2 gap-1 rounded-lg border border-rule bg-surface p-1">
         {(["patient", "doctor"] as Role[]).map((r) => (
           <button
             key={r}
@@ -142,7 +142,7 @@ export default function LoginPage() {
               setAs(r);
               setError(null);
             }}
-            className={`cursor-pointer px-4 py-3 text-left ${as === r ? "bg-ink text-paper" : "hover:bg-accent-soft"}`}
+            className={`cursor-pointer rounded-md px-4 py-3 text-left transition-colors ${as === r ? "bg-accent text-accent-ink" : "hover:bg-accent-soft"}`}
           >
             <span className="block font-serif text-xl">{r === "patient" ? "I am a patient" : "Doctor or hospital"}</span>
             <span className={`block text-sm ${as === r ? "opacity-80" : "text-ink-2"}`}>
@@ -212,7 +212,7 @@ export default function LoginPage() {
                 <Field name="clinic_name" label="Clinic or hospital name" maxLength={160} />
                 <Field name="address" label="Full address" required maxLength={300} />
                 <p className="text-sm text-ink-3">
-                  These details are kept on record and shown on your public listing. You can add fees, timings and more after signing in.
+                  These details are kept on record and shown on your public listing. You can add timings and more after signing in.
                 </p>
               </>
             )}

@@ -19,8 +19,11 @@ create table if not exists public.profiles (
   blood_group text,
   condition text,
   emergency_contact text,
+  email_reminders boolean not null default true,
   created_at timestamptz not null default now()
 );
+-- Added later: upgrades a database created before this column existed.
+alter table public.profiles add column if not exists email_reminders boolean not null default true;
 
 -- The doctor directory. A row with user_id is a doctor who signed up (can take bookings).
 -- A row without user_id is a public listing: patients contact them directly.
@@ -68,9 +71,19 @@ create table if not exists public.appointments (
     check (status in ('pending', 'confirmed', 'declined', 'cancelled', 'completed')),
   confirmed_time text,
   doctor_note text,
+  -- 'request': the patient asked. 'checkup': the doctor set the next check-up date.
+  kind text not null default 'request',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Added later: upgrades a database created before this column existed.
+alter table public.appointments add column if not exists kind text not null default 'request';
+do $$
+begin
+  alter table public.appointments add constraint appointments_kind_check check (kind in ('request', 'checkup'));
+exception when duplicate_object then null;
+end
+$$;
 create index if not exists appointments_patient_idx on public.appointments (patient_id);
 create index if not exists appointments_doctor_idx on public.appointments (doctor_id);
 
@@ -155,6 +168,15 @@ create table if not exists public.summaries (
   created_at timestamptz not null default now()
 );
 create index if not exists summaries_pair_idx on public.summaries (patient_id, doctor_id, created_at desc);
+
+-- One row per email sent, so nobody gets the same email twice. Only the server (secret key) uses it.
+create table if not exists public.email_log (
+  id bigint generated always as identity primary key,
+  kind text not null,
+  ref text not null,
+  sent_at timestamptz not null default now(),
+  unique (kind, ref)
+);
 
 -- ---------------------------------------------------------------------------
 -- Helper functions used by the access rules
@@ -277,10 +299,11 @@ alter table public.reports enable row level security;
 alter table public.medications enable row level security;
 alter table public.med_logs enable row level security;
 alter table public.summaries enable row level security;
+alter table public.email_log enable row level security;
 
 revoke all on public.profiles, public.doctors, public.appointments, public.messages,
   public.vitals, public.diary_entries, public.reports, public.medications,
-  public.med_logs, public.summaries from anon, authenticated;
+  public.med_logs, public.summaries, public.email_log from anon, authenticated;
 
 grant select on public.doctors to anon, authenticated;
 -- "verified" and "source" are deliberately missing: only the site owner sets them, in the dashboard.
@@ -292,13 +315,14 @@ grant update (kind, name, qualification, specialization, specialities, registrat
   languages, about, accepts_bookings) on public.doctors to authenticated;
 
 grant select on public.profiles to authenticated;
-grant insert (id, role, full_name, phone, date_of_birth, gender, blood_group, condition, emergency_contact)
+grant insert (id, role, full_name, phone, date_of_birth, gender, blood_group, condition, emergency_contact, email_reminders)
   on public.profiles to authenticated;
-grant update (full_name, phone, date_of_birth, gender, blood_group, condition, emergency_contact)
+grant update (full_name, phone, date_of_birth, gender, blood_group, condition, emergency_contact, email_reminders)
   on public.profiles to authenticated;
 
 grant select on public.appointments to authenticated;
-grant insert (patient_id, doctor_id, preferred_date, preferred_slot, reason) on public.appointments to authenticated;
+grant insert (patient_id, doctor_id, preferred_date, preferred_slot, reason, status, confirmed_time, doctor_note, kind)
+  on public.appointments to authenticated;
 grant update (status, confirmed_time, doctor_note) on public.appointments to authenticated;
 
 grant select, insert on public.messages to authenticated;
@@ -345,6 +369,18 @@ create policy appointments_request on public.appointments for insert to authenti
     patient_id = (select auth.uid())
     and private.my_role() = 'patient'
     and private.doctor_takes_bookings(doctor_id)
+    and kind = 'request'
+    and status = 'pending'
+    and confirmed_time is null
+    and doctor_note is null
+  );
+drop policy if exists appointments_doctor_checkup on public.appointments;
+create policy appointments_doctor_checkup on public.appointments for insert to authenticated
+  with check (
+    doctor_id = private.my_doctor_id()
+    and private.is_my_patient(patient_id)
+    and kind = 'checkup'
+    and status = 'confirmed'
   );
 drop policy if exists appointments_doctor_update on public.appointments;
 create policy appointments_doctor_update on public.appointments for update to authenticated

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db, isConfigured } from "@/lib/supabase";
+import { notify } from "@/lib/notify";
 import { must, useLoad } from "@/lib/useLoad";
 import { SITE, SLOTS, today } from "@/lib/site";
 import type { Doctor } from "@/lib/types";
@@ -34,7 +35,6 @@ export default function DoctorPage() {
     ["Also treats", d.specialities.length ? d.specialities.join(", ") : null],
     ["Qualification", d.qualification],
     ["Experience", d.experience_years != null ? `${d.experience_years} years` : null],
-    ["Consultation fee", d.fee != null ? <span className="figures">₹{d.fee}</span> : null],
     ["Days", d.days],
     ["Timings", d.timings],
     ["Clinic or hospital", d.clinic_name],
@@ -203,12 +203,15 @@ function BookingForm({ doctor: d }: { doctor: Doctor }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await db()
+    const { data, error } = await db()
       .from("appointments")
-      .insert({ patient_id: userId, doctor_id: d.id, preferred_date: date, preferred_slot: slot, reason: reason.trim() });
+      .insert({ patient_id: userId, doctor_id: d.id, preferred_date: date, preferred_slot: slot, reason: reason.trim() })
+      .select("id")
+      .single<{ id: string }>();
     setBusy(false);
-    if (error) setError(error.message);
-    else setSent(true);
+    if (error) return setError(error.message);
+    notify("request", data.id);
+    setSent(true);
   }
 
   return (
@@ -254,11 +257,6 @@ function BookingForm({ doctor: d }: { doctor: Doctor }) {
       <button className="btn btn-primary w-full" disabled={busy}>
         {busy ? "Sending…" : "Send request"}
       </button>
-      {d.fee != null && (
-        <p className="text-sm text-ink-3">
-          Consultation fee <span className="figures">₹{d.fee}</span>, paid at the clinic.
-        </p>
-      )}
     </form>
   );
 }
