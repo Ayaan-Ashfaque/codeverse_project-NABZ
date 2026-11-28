@@ -1,6 +1,6 @@
 # Nabz
 
-A website for Bhopal that connects patients with long-term illnesses to their doctors, and doubles as a directory of doctors in the city.
+A website for India that connects patients with long-term illnesses to their doctors, and doubles as a directory of doctors.
 
 - **Patients** find a doctor, request an appointment, and then keep their doctor updated between visits: readings (sugar, blood pressure, weight…), a symptom diary, reports and photos, and medicine doses taken. They can message their doctor.
 - **Doctors and hospitals** who join take appointment requests, follow their patients' records, prescribe medicines, and reply to messages.

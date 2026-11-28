@@ -22,7 +22,7 @@ export function Header() {
       <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
         <Link href="/" className="flex items-baseline gap-2 no-underline">
           <span className="font-serif text-2xl font-semibold tracking-tight">{SITE.name}</span>
-          <span className="eyebrow hidden sm:inline">{SITE.city}</span>
+          <span className="eyebrow hidden sm:inline">{SITE.country}</span>
         </Link>
 
         <nav className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem]">

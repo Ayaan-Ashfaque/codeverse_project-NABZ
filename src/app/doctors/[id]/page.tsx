@@ -38,7 +38,7 @@ export default function DoctorPage() {
     ["Days", d.days],
     ["Timings", d.timings],
     ["Clinic or hospital", d.clinic_name],
-    ["Address", [d.address, d.area, SITE.city].filter(Boolean).join(", ")],
+    ["Address", [d.address, d.area, d.state].filter(Boolean).join(", ")],
     ["Languages", d.languages.length ? d.languages.join(", ") : null],
     ["Registration no.", d.registration_no ? <span className="figures">{d.registration_no}</span> : null],
   ];
@@ -123,7 +123,7 @@ function ContactCard({ doctor: d }: { doctor: Doctor }) {
         )}
         {(d.address || d.area) && (
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.clinic_name, d.address, d.area, SITE.city].filter(Boolean).join(", "))}`}
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.clinic_name, d.address, d.area, d.state, SITE.country].filter(Boolean).join(", "))}`}
             target="_blank"
             rel="noreferrer"
             className="btn btn-quiet w-full"

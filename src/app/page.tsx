@@ -5,7 +5,7 @@ const STEPS = [
   {
     n: "1",
     title: "Find your doctor",
-    text: `Search doctors and hospitals in ${SITE.city} by name, speciality or area, with fees, timings and phone numbers.`,
+    text: `Search doctors and hospitals across ${SITE.country} by name, speciality or city, with fees, timings and phone numbers.`,
   },
   {
     n: "2",
@@ -30,7 +30,7 @@ export default function Home() {
       <section className="border-b border-rule">
         <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr] md:py-20">
           <div>
-            <p className="eyebrow">For long-term care in {SITE.city}</p>
+            <p className="eyebrow">For long-term care across {SITE.country}</p>
             <h1 className="mt-3 text-4xl sm:text-5xl md:text-6xl">
               Your doctor should know how the last month went, <em>before</em> you walk in.
             </h1>
@@ -43,7 +43,7 @@ export default function Home() {
               <label htmlFor="q" className="sr-only">
                 Search doctors
               </label>
-              <input id="q" name="q" className="input" placeholder="Doctor, hospital, speciality or area" />
+              <input id="q" name="q" className="input" placeholder="Doctor, hospital, speciality or city" />
               <button className="btn btn-primary shrink-0">Search directory</button>
             </form>
           </div>

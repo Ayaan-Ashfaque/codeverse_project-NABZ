@@ -95,7 +95,7 @@ if (full) {
   };
   const pid = await step("patient signs up", () => signUp(P, `nabz-test-patient-${stamp}@example.com`, { role: "patient", full_name: "Test Patient (delete me)", condition: "Test condition" }));
   const duid = await step("doctor signs up", () =>
-    signUp(D, `nabz-test-doctor-${stamp}@example.com`, { role: "doctor", full_name: "ZZ Test Doctor (delete me)", specialization: "General Physician", registration_no: "TEST", phone: "0000000000", area: "Test", address: "Test" }),
+    signUp(D, `nabz-test-doctor-${stamp}@example.com`, { role: "doctor", full_name: "ZZ Test Doctor (delete me)", specialization: "General Physician", registration_no: "TEST", phone: "0000000000", area: "Test", state: "Madhya Pradesh", address: "Test" }),
   );
   await step("a second patient signs up (the outsider)", () => signUp(X, `nabz-test-outsider-${stamp}@example.com`, { role: "patient", full_name: "Test Outsider (delete me)" }));
   if (!pid || !duid) {

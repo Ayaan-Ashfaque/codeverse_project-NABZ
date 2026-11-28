@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
-import { AREAS, SITE, SPECIALIZATIONS, formatDate } from "@/lib/site";
+import { SITE, SPECIALIZATIONS, STATES, formatDate } from "@/lib/site";
 import type { Appointment, Doctor, Profile } from "@/lib/types";
 import { Gate, Tabs } from "@/components/Gate";
 
@@ -236,6 +236,7 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
         clinic_name: text("clinic_name"),
         address: text("address"),
         area: text("area"),
+        state: text("state"),
         phone: text("phone"),
         email: text("email"),
         website: text("website"),
@@ -299,16 +300,19 @@ function ListingForm({ doctor }: { doctor: Doctor }) {
       {F({ name: "timings", label: "Timings", placeholder: "e.g. 10 am to 1 pm, 6 pm to 8 pm", maxLength: 120 })}
       {F({ name: "clinic_name", label: "Clinic or hospital name", maxLength: 160 })}
       <div>
-        <label className="label" htmlFor="area">
-          Area in {SITE.city}
+        <label className="label" htmlFor="state">
+          State
         </label>
-        <input id="area" name="area" className="input" list="areas" defaultValue={doctor.area ?? ""} maxLength={80} />
-        <datalist id="areas">
-          {AREAS.map((a) => (
-            <option key={a} value={a} />
+        <select id="state" name="state" className="input" required defaultValue={doctor.state ?? ""}>
+          <option value="" disabled>
+            Choose one
+          </option>
+          {STATES.map((s) => (
+            <option key={s}>{s}</option>
           ))}
-        </datalist>
+        </select>
       </div>
+      {F({ name: "area", label: "City and area", maxLength: 80 })}
       {F({ name: "address", label: "Full address", span: true, maxLength: 300 })}
       {F({ name: "email", label: "Public email (optional)", type: "email", maxLength: 160 })}
       {F({ name: "website", label: "Website (optional)", type: "url", placeholder: "https://", maxLength: 200 })}

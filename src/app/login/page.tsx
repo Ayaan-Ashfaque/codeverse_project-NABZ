@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db, isConfigured } from "@/lib/supabase";
-import { AREAS, SITE, SPECIALIZATIONS } from "@/lib/site";
+import { SITE, SPECIALIZATIONS, STATES } from "@/lib/site";
 import type { Role } from "@/lib/types";
 
 export default function LoginPage() {
@@ -65,6 +65,7 @@ export default function LoginPage() {
             specialization: text("specialization"),
             clinic_name: text("clinic_name"),
             area: text("area"),
+            state: text("state"),
             address: text("address"),
           };
     const { data: result, error } = await db().auth.signUp({
@@ -194,17 +195,20 @@ export default function LoginPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="label" htmlFor="area">
-                      Area in {SITE.city}
+                    <label className="label" htmlFor="state">
+                      State
                     </label>
-                    <input id="area" name="area" className="input" list="areas" required maxLength={80} />
-                    <datalist id="areas">
-                      {AREAS.map((a) => (
-                        <option key={a} value={a} />
+                    <select id="state" name="state" className="input" required defaultValue="">
+                      <option value="" disabled>
+                        Choose one
+                      </option>
+                      {STATES.map((s) => (
+                        <option key={s}>{s}</option>
                       ))}
-                    </datalist>
+                    </select>
                   </div>
                 </div>
+                <Field name="area" label="City and area" required maxLength={80} />
                 <Field name="clinic_name" label="Clinic or hospital name" maxLength={160} />
                 <Field name="address" label="Full address" required maxLength={300} />
                 <p className="text-sm text-ink-3">

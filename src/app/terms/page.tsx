@@ -14,7 +14,7 @@ export default function TermsPage() {
         <section>
           <h2>What {SITE.name} is</h2>
           <p>
-            {SITE.name} is a directory of doctors in {SITE.city} and a way for patients and doctors to stay in touch between visits. It is a communication tool. It does not provide medical care, diagnosis or treatment itself.
+            {SITE.name} is a directory of doctors in {SITE.country} and a way for patients and doctors to stay in touch between visits. It is a communication tool. It does not provide medical care, diagnosis or treatment itself.
           </p>
         </section>
 

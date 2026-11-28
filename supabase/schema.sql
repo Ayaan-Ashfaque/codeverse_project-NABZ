@@ -22,7 +22,7 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- The Bhopal directory. A row with user_id is a doctor who signed up (can take bookings).
+-- The doctor directory. A row with user_id is a doctor who signed up (can take bookings).
 -- A row without user_id is a public listing: patients contact them directly.
 create table if not exists public.doctors (
   id uuid primary key default gen_random_uuid(),
@@ -36,6 +36,7 @@ create table if not exists public.doctors (
   clinic_name text,
   address text,
   area text,
+  state text,
   phone text,
   email text,
   website text,
@@ -52,7 +53,9 @@ create table if not exists public.doctors (
   created_at timestamptz not null default now()
 );
 create index if not exists doctors_specialization_idx on public.doctors (specialization);
-create index if not exists doctors_area_idx on public.doctors (area);
+-- Added later: upgrades a database created before "state" existed.
+alter table public.doctors add column if not exists state text;
+create index if not exists doctors_state_idx on public.doctors (state);
 
 create table if not exists public.appointments (
   id uuid primary key default gen_random_uuid(),
@@ -219,7 +222,7 @@ begin
 
     if r = 'doctor' then
       insert into public.doctors
-        (user_id, kind, name, registration_no, specialization, clinic_name, phone, area, address, accepts_bookings)
+        (user_id, kind, name, registration_no, specialization, clinic_name, phone, area, state, address, accepts_bookings)
       values (
         new.id,
         case when m ->> 'kind' = 'hospital' then 'hospital' else 'doctor' end,
@@ -229,6 +232,7 @@ begin
         m ->> 'clinic_name',
         m ->> 'phone',
         m ->> 'area',
+        m ->> 'state',
         m ->> 'address',
         true
       )
@@ -281,10 +285,10 @@ revoke all on public.profiles, public.doctors, public.appointments, public.messa
 grant select on public.doctors to anon, authenticated;
 -- "verified" and "source" are deliberately missing: only the site owner sets them, in the dashboard.
 grant insert (user_id, kind, name, qualification, specialization, specialities, registration_no,
-  clinic_name, address, area, phone, email, website, fee, timings, days, experience_years,
+  clinic_name, address, area, state, phone, email, website, fee, timings, days, experience_years,
   languages, about, accepts_bookings) on public.doctors to authenticated;
 grant update (kind, name, qualification, specialization, specialities, registration_no,
-  clinic_name, address, area, phone, email, website, fee, timings, days, experience_years,
+  clinic_name, address, area, state, phone, email, website, fee, timings, days, experience_years,
   languages, about, accepts_bookings) on public.doctors to authenticated;
 
 grant select on public.profiles to authenticated;

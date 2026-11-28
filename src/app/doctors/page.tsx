@@ -5,14 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { db, isConfigured } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/useLoad";
-import { SITE } from "@/lib/site";
+import { SITE, STATES } from "@/lib/site";
 import type { Doctor } from "@/lib/types";
 
 export default function DirectoryPage() {
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [speciality, setSpeciality] = useState(params.get("speciality") ?? "");
-  const [area, setArea] = useState("");
+  const [region, setRegion] = useState("");
   const [bookableOnly, setBookableOnly] = useState(false);
 
   const { data, error, loading } = useLoad(isConfigured ? "doctors" : null, async () =>
@@ -29,26 +29,25 @@ export default function DirectoryPage() {
   const all = useMemo(() => data ?? [], [data]);
 
   const specialities = useMemo(() => [...new Set(all.map((d) => d.specialization))].sort(), [all]);
-  const areas = useMemo(() => [...new Set(all.map((d) => d.area).filter(Boolean) as string[])].sort(), [all]);
 
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     return all.filter((d) => {
       if (speciality && d.specialization !== speciality && !d.specialities.includes(speciality)) return false;
-      if (area && d.area !== area) return false;
+      if (region && d.state !== region) return false;
       if (bookableOnly && !canBook(d)) return false;
       if (!words.length) return true;
-      const hay = [d.name, d.specialization, d.specialities.join(" "), d.clinic_name, d.area, d.address, d.qualification]
+      const hay = [d.name, d.specialization, d.specialities.join(" "), d.clinic_name, d.area, d.state, d.address, d.qualification]
         .join(" ")
         .toLowerCase();
       return words.every((w) => hay.includes(w));
     });
-  }, [all, q, speciality, area, bookableOnly]);
+  }, [all, q, speciality, region, bookableOnly]);
 
   return (
     <div className="wrap py-10">
       <p className="eyebrow">Directory</p>
-      <h1 className="mt-2 text-4xl">Doctors and hospitals in {SITE.city}</h1>
+      <h1 className="mt-2 text-4xl">Doctors and hospitals in {region || SITE.country}</h1>
 
       <div className="mt-6 grid gap-3 border-y border-rule py-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
         <div>
@@ -70,13 +69,13 @@ export default function DirectoryPage() {
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="ar">
-            Area
+          <label className="label" htmlFor="st">
+            State
           </label>
-          <select id="ar" className="input" value={area} onChange={(e) => setArea(e.target.value)}>
-            <option value="">All of {SITE.city}</option>
-            {areas.map((a) => (
-              <option key={a}>{a}</option>
+          <select id="st" className="input" value={region} onChange={(e) => setRegion(e.target.value)}>
+            <option value="">All of {SITE.country}</option>
+            {STATES.map((s) => (
+              <option key={s}>{s}</option>
             ))}
           </select>
         </div>
@@ -121,7 +120,7 @@ export default function DirectoryPage() {
                       </p>
                     </div>
                     <div className="text-sm text-ink-2">
-                      <p>{[d.clinic_name, d.area].filter(Boolean).join(", ") || "Location not given"}</p>
+                      <p>{[d.clinic_name, d.area, d.state].filter(Boolean).join(", ") || "Location not given"}</p>
                       <p>{[d.days, d.timings].filter(Boolean).join(", ") || "Timings not given"}</p>
                     </div>
                     <p className="figures text-sm sm:text-right">{d.fee != null ? `₹${d.fee}` : "Fee not given"}</p>

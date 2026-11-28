@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           clinic_name: meta.clinic_name ?? null,
           phone: meta.phone ?? null,
           area: meta.area ?? null,
+          state: meta.state ?? null,
           address: meta.address ?? null,
           accepts_bookings: true,
         });

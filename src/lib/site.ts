@@ -1,7 +1,7 @@
 /** Change the site's name and wording here, in one place. */
 export const SITE = {
   name: "Nabz",
-  city: "Bhopal",
+  country: "India",
   tagline: "Stay in touch with your doctor between visits.",
 };
 
@@ -29,27 +29,44 @@ export const SPECIALIZATIONS = [
   "Multi-speciality hospital",
 ];
 
-export const AREAS = [
-  "Arera Colony",
-  "MP Nagar",
-  "New Market",
-  "TT Nagar",
-  "Kolar Road",
-  "Hoshangabad Road",
-  "Bairagarh",
-  "Shahpura",
-  "Habibganj",
-  "BHEL",
-  "Govindpura",
-  "Ayodhya Bypass",
-  "Karond",
-  "Lalghati",
-  "Idgah Hills",
-  "Koh-e-Fiza",
-  "Old City",
-  "Misrod",
-  "Awadhpuri",
-  "Katara Hills",
+/** States and union territories. */
+export const STATES = [
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ];
 
 export type VitalKind = {
@@ -71,7 +88,6 @@ export const VITAL_KINDS: VitalKind[] = [
   { key: "weight", label: "Weight", unit: "kg", min: 1, max: 400, step: "0.1" },
   { key: "temperature", label: "Temperature", unit: "°F", min: 90, max: 110, step: "0.1" },
   { key: "spo2", label: "Oxygen level (SpO2)", unit: "%", min: 50, max: 100, step: "1" },
-  { key: "peak_flow", label: "Peak flow", unit: "L/min", min: 30, max: 900, step: "1" },
 ];
 
 export function vitalKind(key: string): VitalKind {

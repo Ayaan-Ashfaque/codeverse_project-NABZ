@@ -12,8 +12,8 @@ const body = IBM_Plex_Sans({ variable: "--font-body", subsets: ["latin"], weight
 const figures = IBM_Plex_Mono({ variable: "--font-figures", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: { default: `${SITE.name} — doctors in ${SITE.city}`, template: `%s — ${SITE.name}` },
-  description: `Find doctors in ${SITE.city}, book an appointment, and keep your doctor updated between visits.`,
+  title: { default: `${SITE.name} — doctors in ${SITE.country}`, template: `%s — ${SITE.name}` },
+  description: `Find doctors in ${SITE.country}, book an appointment, and keep your doctor updated between visits.`,
 };
 
 // Runs before the page paints, so the chosen theme never flashes.
