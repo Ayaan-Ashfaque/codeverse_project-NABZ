@@ -41,10 +41,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# private notes, kept off GitHub
-PROJECT_STATUS.md
-DEPLOYMENT_GUIDE.md
 
-# notes for AI assistants, kept on this computer only
-CLAUDE.md
-AGENTS.md

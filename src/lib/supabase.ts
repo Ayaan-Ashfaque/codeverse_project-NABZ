@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** False until the Supabase keys are added to .env.local (see PROJECT_STATUS.md). */
+/** False until the Supabase keys are added to .env.local (see .env.example). */
 export const isConfigured = Boolean(url && key);
 
 let client: SupabaseClient | null = null;
