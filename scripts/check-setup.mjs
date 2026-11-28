@@ -6,7 +6,6 @@ import { createClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const gemini = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
 const full = process.argv.includes("--full");
 
 let failed = 0;
@@ -55,15 +54,27 @@ await step(
 
 console.log("\nGemini");
 if (gemini) {
+  // Same order as src/app/api/summary/route.ts: passes if any model answers.
+  const models = [...new Set([process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-3-flash-preview", "gemini-flash-lite-latest"].filter(Boolean))];
   await step(
-    `model "${model}" answers`,
+    `a Gemini model answers (tries ${models.join(", ")})`,
     async () => {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": gemini },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the single word: ready" }] }] }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+      const errors = [];
+      for (const m of models) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-goog-api-key": gemini },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the single word: ready" }] }] }),
+            signal: AbortSignal.timeout(30000),
+          });
+          if (res.ok) return console.log(`        (answered by ${m})`);
+          errors.push(`${m}: HTTP ${res.status}`);
+        } catch {
+          errors.push(`${m}: no answer in 30 s`);
+        }
+      }
+      throw new Error(errors.join("; "));
     },
     "Check the key, or set GEMINI_MODEL in .env.local to a model listed in Google AI Studio.",
   );

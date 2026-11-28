@@ -44,6 +44,9 @@ const SCHEMA = {
   required: ["headline", "essay", "timeline", "to_discuss"],
 };
 
+/** Tried in order after GEMINI_MODEL. Checked against the key's model list on 2026-11-28. */
+const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-3-flash-preview", "gemini-flash-lite-latest"];
+
 function fail(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
@@ -148,32 +151,41 @@ export async function POST(request: Request) {
   for (const m of [...(messages.data ?? [])].reverse()) lines.push(`${day(m.created_at)} | ${m.sender}: ${m.body}`);
 
   const record = lines.join("\n").slice(0, 120_000);
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  // Free-tier models are often "busy" (503). Try each in turn until one answers, within ~55 s overall.
+  const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter((m): m is string => !!m))];
+  const deadline = Date.now() + 55_000;
 
-  let content: StoryContent;
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": geminiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ text: `<record>\n${record}\n</record>` }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.6 },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
-    if (!res.ok) {
-      console.error("Gemini error", res.status, (await res.text()).slice(0, 500));
-      return fail(res.status === 429 ? "The story writer is busy right now. Please try again in a minute." : "The story could not be written just now. Please try again.", 502);
+  let content: StoryContent | null = null;
+  for (const model of models) {
+    const left = deadline - Date.now();
+    if (left < 5_000) break;
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: `<record>\n${record}\n</record>` }] }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.6 },
+        }),
+        signal: AbortSignal.timeout(Math.min(30_000, left)),
+      });
+      if (!res.ok) {
+        console.error("Gemini error", model, res.status, (await res.text()).slice(0, 300));
+        continue;
+      }
+      const json = await res.json();
+      const text = json?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
+      const candidate = clean(JSON.parse(text));
+      if (candidate.headline && candidate.essay.length > 0) {
+        content = candidate;
+        break;
+      }
+    } catch (e) {
+      console.error("Gemini call failed", model, e);
     }
-    const json = await res.json();
-    const text = json?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
-    content = clean(JSON.parse(text));
-  } catch (e) {
-    console.error("Gemini call failed", e);
-    return fail("The story could not be written just now. Please try again.", 502);
   }
-  if (!content.headline || content.essay.length === 0) return fail("The story came back empty. Please try again.", 502);
+  if (!content) return fail("The story writer is busy right now. Please try again in a minute.", 502);
 
   const { data: saved, error } = await supabase
     .from("summaries")
