@@ -11,8 +11,6 @@ A website for Bhopal that connects patients with long-term illnesses to their do
 
 | File | What it is |
 |---|---|
-| `PROJECT_STATUS.md` | Requirements, what is built and tested, decisions, and the next step |
-| `DEPLOYMENT_GUIDE.md` | Step-by-step guide to Supabase, Gemini and Vercel |
 | `CLAUDE.md` | Instructions for Claude when working in this repo |
 | `supabase/schema.sql` | The whole database, including who can see what |
 
@@ -23,6 +21,6 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Without keys in `.env.local` the site opens but sign-in and the directory are switched off; see `DEPLOYMENT_GUIDE.md`.
+Then open http://localhost:3000. Without keys in `.env.local` (see `.env.example`) the site opens but sign-in and the directory are switched off.
 
 Stack: Next.js 16, TypeScript, Tailwind CSS 4, Supabase, Gemini API, Vercel.
