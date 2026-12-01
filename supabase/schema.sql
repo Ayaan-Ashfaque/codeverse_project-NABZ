@@ -1,5 +1,5 @@
 -- Nabz: database structure.
--- Paste this whole file into the Supabase SQL Editor and press Run. Safe to run more than once.
+
 
 create schema if not exists private;
 grant usage on schema private to anon, authenticated;
